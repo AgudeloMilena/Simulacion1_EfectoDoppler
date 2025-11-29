@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>INTRODUCCIÓN AL EFECTO DOPPLER</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #eef2f3;
+    margin: 0;
+    padding: 20px;
+  }
+
+  h2 {
+    margin-top: 20px;
+  }
+
+  p {
+    font-size: 1.5em;
+    text-align: justify;
+    margin: 20px auto;
+    max-width: 900px;
+  }
+
+  canvas {
+    background: #ffffff;
+    border: 2px solid #000;
+    display: block;
+    margin: 20px auto;
+  }
+
+  #controls {
+    margin-top: 10px;
+  }
+
+  button, input {
+    margin: 5px;
+    padding: 8px;
+    font-size: 14px;
+  }
+
+  /* ===== Estilo de la tabla ===== */
+  .tabla-doppler {
+    width: 900px;
+    margin: 0 auto;
+    border-collapse: collapse;
+  }
+
+  .texto-doppler {
+    background-color: #00ffff;
+    font-size: 1.3em;
+    text-align: justify;
+    padding: 20px; /* crea el espacio interno para que parezca un cuadro */
+    border-radius: 10px; /* esquinas suaves opcionales */
+  }
+
+
+  
+</style>
+<style type="text/css">
+.grande { font-size: 60px; }
+</style>
+<script>
+// Escribir aqui el código Javascript
+</script>
+</head>
+
+<body>
+
+<!------------------------>
+  <div class="decorativo"></div>
+
+<style>
+.decorativo {
+  width: 100%;        /* ocupa todo el ancho */
+  height: 10px;       /* altura del rectángulo */
+  background-color: #0a9396; /* color (puedes cambiarlo) */
+}
+</style>
+
+<!-- ===================== SECCIÓN 1 ===================== -->
+
+<h2 class="titulo">1ra Simulación Interactiva del Efecto Doppler</h2>  <style>
+.titulo {
+  background-color: #F5F527; /* fondo */
+  color: black;              /* color del texto */
+  padding: 10px;             /* espacio interno */
+  border-radius: 8px;        /* bordes redondeados */
+  display: inline-block;     /* evita que el fondo ocupe toda la línea */
+}
+</style>
+  
+<p style="font-size: 1.5em; text-align: justify; max-width: 900px; margin: 20px auto;">
+  A continuación se presenta una simulación del efecto Doppler, en donde:
+</p>
+<ul style="font-size: 1.5em; text-align: left; max-width: 900px; margin: 0 auto 20px auto;">
+  <li>
+  La fuente (emisor del sonido) está representada de color rojo 
+  <span style="display: inline-block; width: 40px; height: 20px; background-color: red; border: 1px solid #000; position: relative; top: 4px; margin-left: 8px;">
+    <span style="display: block; width: 10px; height: 10px; background-color: white; margin: 4px auto;"></span>
+  </span>
+</li>
+  <li>El observador está representado de color azul
+  <span style="display: inline-block; width: 40px; height: 20px; background-color: blue; border: 1px solid #000; position: relative; top: 4px; margin-left: 8px;"> </span>
+  </li>
+  <li>Se visualizan las ondas de sonido emitidas a través de ondas esféricas   <span style="display: inline-block; width: 25px; height: 25px; border: 2px solid gray; border-radius: 50%; margin-left: 8px; vertical-align: middle;"></span></li>
+</ul>
+  <p> En la simulación puedes:
+    </p>
+<ul style="font-size: 1.5em; text-align: left; max-width: 900px; margin: 0 auto 20px auto;">
+  <li>Modificar la frecuencia de la fuente, es decir, del sonido emitido en Hertz.</li>
+  <li>Escuchar ese sonido por medio del botón "Activar/Pausar Sonido".</li>
+  <li>Visualizar cómo se desplaza la fuente y cómo el movimiento se ve afectado por este movimiento.</li>
+</ul>
+
+<canvas id="simCanvas" width="1000" height="450"></canvas>
+
+<div id="controls">
+  Frecuencia de la fuente:
+  <input type="number" id="freqInput" value="440" min="50" max="2000"> Hz
+  <button onclick="toggleMovement()">Iniciar / Pausar</button>
+  <button onclick="toggleSound()">Activar / Pausar Sonido</button>
+</div>
+
+<script>
+// Canvas y contexto
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+// Parámetros
+let soundSpeed = 343;
+let freq = 440;
+let velocity = 1.0;
+let moving = false;
+let playSound = false;
+
+let source = { x: 150, y: canvas.height/2 };
+let receiver = { x: 850, y: canvas.height/2 };
+
+let wavefronts = [];
+let time = 0;
+
+// Audio
+let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let oscillator = null;
+
+function startAudio() {
+    oscillator = audioCtx.createOscillator();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    oscillator.connect(audioCtx.destination);
+    oscillator.start();
+}
+
+function stopAudio() {
+    if (oscillator) { oscillator.stop(); oscillator.disconnect(); oscillator = null; }
+}
+
+function toggleSound() {
+    playSound = !playSound;
+    if (playSound) startAudio();
+    else stopAudio();
+}
+
+function toggleMovement() {
+    moving = !moving;
+}
+
+function dopplerFrequency() {
+    let relVel = velocity;
+    return freq * (soundSpeed / (soundSpeed - relVel));
+}
+
+document.getElementById("freqInput").addEventListener("input",(e)=>{
+    freq = parseFloat(e.target.value);
+    if (oscillator) oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+});
+
+function update() {
+    time += 1;
+
+    if (moving) {
+        source.x += velocity;
+        if (source.x > canvas.width - 60 || source.x < 60) velocity *= -1;
+
+        // Emitir un nuevo frente de onda periódicamente
+        if (time % Math.round(60 * (440/freq)) == 0) {
+            wavefronts.push({ x: source.x, y: source.y, r: 0 });
+        }
+    }
+
+    if (playSound && oscillator) {
+        oscillator.frequency.setValueAtTime(dopplerFrequency(), audioCtx.currentTime);
+    }
+
+    draw();
+    requestAnimationFrame(update);
+}
+
+function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // Dibujar frentes de onda propagando
+    ctx.strokeStyle = "#888";
+    wavefronts.forEach(w => {
+        w.r += 2; // velocidad de expansión
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+        ctx.stroke();
+    });
+
+    // Limpiar ondas que salen de pantalla
+    wavefronts = wavefronts.filter(w => w.r < 2000);
+
+    // Dibujar fuente (ambulancia)
+    ctx.fillStyle = "red";
+    ctx.fillRect(source.x - 25, source.y - 15, 50, 30);
+
+    // Cruz blanca
+    ctx.fillStyle = "white";
+    ctx.fillRect(source.x - 8, source.y - 5, 16, 10);
+
+    // Receptor (auto)
+    ctx.fillStyle = "blue";
+    ctx.fillRect(receiver.x - 20, receiver.y - 15, 40, 30);
+}
+
+// Inicio animación
+update();
+</script>
+
+  <hr>
+  
+
+
+</body></html>
